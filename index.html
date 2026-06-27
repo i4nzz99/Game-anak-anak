@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pukul Bintang! 🌟</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0c29;
+    --gold: #FFD700;
+    --hot: #FF6B35;
+    --cool: #4ECDC4;
+    --purple: #a855f7;
+    --green: #22c55e;
+    --glow: rgba(255,215,0,0.4);
+  }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at top, #1a1550 0%, #0f0c29 60%);
+    font-family: 'Nunito', sans-serif;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.8rem, 6vw, 3rem);
+    color: var(--gold);
+    text-shadow: 0 0 20px var(--glow), 0 2px 0 #a87800;
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+  }
+  .subtitle {
+    font-size: 0.85rem;
+    color: #8888aa;
+    margin-bottom: 14px;
+    letter-spacing: 1px;
+  }
+
+  /* ── NAV TABS ── */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tab {
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.95rem;
+    padding: 8px 22px;
+    border-radius: 50px;
+    border: 2px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: #aaa;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: rgba(255,215,0,0.15);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; width: 100%; max-width: 460px; flex-direction: column; align-items: center; }
+  .page.visible { display: flex; }
+
+  /* ── HUD ── */
+  .hud {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 460px;
+  }
+  .hud-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 8px 16px;
+    text-align: center;
+    flex: 1;
+    min-width: 80px;
+    backdrop-filter: blur(8px);
+  }
+  .hud-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #8888aa;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .hud-value {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.6rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+  #timer-val { color: var(--cool); }
+  #highscore-val { color: var(--purple); }
+  #coins-hud { color: var(--green); }
+
+  /* coin bar */
+  .coin-banner {
+    width: 100%;
+    max-width: 460px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 14px;
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-family: 'Fredoka One', cursive;
+  }
+  .coin-banner .coin-label { font-size: 0.75rem; color: #6ee7b7; letter-spacing: 1px; }
+  .coin-banner .coin-total { font-size: 1.5rem; color: var(--green); }
+
+  /* ── GRID ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.08s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .cell:active { transform: scale(0.86); }
+  .cell.active {
+    background: rgba(255,215,0,0.15);
+    border-color: var(--gold);
+    box-shadow: 0 0 18px var(--glow);
+    animation: pulse 0.6s ease-in-out infinite alternate;
+  }
+  .cell.active.bomb {
+    background: rgba(255,60,60,0.15);
+    border-color: #ff4444;
+    box-shadow: 0 0 18px rgba(255,60,60,0.5);
+    animation: pulseBomb 0.5s ease-in-out infinite alternate;
+  }
+  .cell.hit  { background: rgba(78,205,196,0.25); border-color: var(--cool); animation: hitFlash 0.3s ease forwards; }
+  .cell.miss { background: rgba(255,60,60,0.2);  border-color: #ff4444;     animation: missFlash 0.3s ease forwards; }
+
+  @keyframes pulse    { from{transform:scale(1)}    to{transform:scale(1.06)} }
+  @keyframes pulseBomb{ from{transform:scale(1)}    to{transform:scale(1.06) rotate(-3deg)} }
+  @keyframes hitFlash { 0%{transform:scale(1.15)}  100%{transform:scale(1)} }
+  @keyframes missFlash{ 0%{transform:scale(0.9)}   100%{transform:scale(1)} }
+
+  /* combo */
+  .combo-bar { height:5px; width:100%; background:rgba(255,255,255,0.08); border-radius:99px; overflow:hidden; margin-bottom:4px; }
+  .combo-fill { height:100%; background:linear-gradient(90deg,var(--cool),var(--gold)); border-radius:99px; width:0%; transition:width 0.2s; }
+  .combo-label { font-size:0.78rem; color:#8888aa; letter-spacing:1px; margin-bottom:10px; height:18px; }
+  .combo-label span { color:var(--cool); font-weight:800; }
+  .level-badge { font-size:0.72rem; letter-spacing:2px; text-transform:uppercase; color:var(--purple); margin-bottom:10px; }
+
+  /* floaty */
+  .floaty {
+    position: fixed;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    pointer-events: none;
+    animation: floatUp 0.85s ease forwards;
+    z-index: 999;
+  }
+  .floaty.plus  { color:var(--gold); text-shadow:0 0 10px var(--glow); }
+  .floaty.minus { color:#ff5555; }
+  .floaty.coin  { color:var(--green); }
+  @keyframes floatUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-65px) scale(1.3)} }
+
+  /* ── BUTTONS ── */
+  .btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 36px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .btn:active { transform: scale(0.92); }
+  .btn-start {
+    background: linear-gradient(135deg, var(--gold), var(--hot));
+    color: #1a0a00;
+    box-shadow: 0 6px 24px rgba(255,107,53,0.4);
+  }
+  .btn-start:hover { box-shadow: 0 8px 30px rgba(255,215,0,0.5); }
+  .btn-shop {
+    background: linear-gradient(135deg, var(--green), #0ea5e9);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(34,197,94,0.3);
+    margin-top: 8px;
+  }
+
+  /* ── OVERLAYS ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,8,30,0.9);
+    backdrop-filter: blur(6px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 200; gap: 10px; padding: 24px; text-align: center;
+    transition: opacity 0.3s;
+  }
+  .overlay.hidden { opacity:0; pointer-events:none; }
+  .overlay-emoji { font-size: 3.5rem; margin-bottom: 4px; }
+  .overlay h2 { font-family:'Fredoka One',cursive; font-size:clamp(1.6rem,5vw,2.4rem); color:var(--gold); text-shadow:0 0 20px var(--glow); }
+  .overlay p { color:#c0c0e0; font-size:0.95rem; max-width:280px; line-height:1.5; }
+  .final-score { font-family:'Fredoka One',cursive; font-size:3.2rem; color:var(--gold); line-height:1; }
+  .earned-coins { font-family:'Fredoka One',cursive; font-size:1.4rem; color:var(--green); }
+
+  /* ── SHOP ── */
+  .shop-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    color: var(--gold);
+    margin-bottom: 4px;
+    align-self: flex-start;
+  }
+  .shop-subtitle { font-size:0.8rem; color:#8888aa; margin-bottom:14px; align-self:flex-start; }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+  .shop-item {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .shop-item.owned {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.08);
+  }
+  .shop-item.locked {
+    opacity: 0.6;
+  }
+  .item-icon { font-size: 2.2rem; }
+  .item-name { font-family:'Fredoka One',cursive; font-size:0.95rem; color:#fff; text-align:center; }
+  .item-desc { font-size:0.72rem; color:#8888aa; text-align:center; line-height:1.4; }
+  .item-price {
+    font-family:'Fredoka One',cursive;
+    font-size:0.9rem;
+    color: var(--green);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .item-price.cant-afford { color:#ff5555; }
+  .item-btn {
+    font-family:'Fredoka One',cursive;
+    font-size:0.82rem;
+    padding: 6px 16px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.1s;
+    background: linear-gradient(135deg, var(--green), #0ea5e9);
+    color: #fff;
+  }
+  .item-btn:active { transform:scale(0.9); }
+  .item-btn:disabled {
+    background: rgba(255,255,255,0.1);
+    color: #666;
+    cursor: default;
+  }
+  .owned-badge {
+    position:absolute; top:8px; right:8px;
+    font-size:0.65rem; background:var(--green); color:#000;
+    border-radius:99px; padding:2px 8px;
+    font-family:'Fredoka One',cursive; letter-spacing:1px;
+  }
+
+  /* section divider in shop */
+  .shop-section-label {
+    align-self: flex-start;
+    font-size:0.7rem;
+    text-transform:uppercase;
+    letter-spacing:2px;
+    color:#555577;
+    margin: 10px 0 4px;
+  }
+
+  /* active powerup bar */
+  .powerup-bar {
+    display: flex; gap: 8px; margin-bottom: 8px; flex-wrap:wrap; justify-content:center;
+    min-height: 32px;
+  }
+  .powerup-tag {
+    font-size:0.75rem;
+    background: rgba(168,85,247,0.2);
+    border: 1px solid var(--purple);
+    border-radius: 99px;
+    padding: 4px 12px;
+    color: var(--purple);
+    font-family:'Fredoka One',cursive;
+    letter-spacing:1px;
+    animation: tagPop 0.3s ease;
+  }
+  @keyframes tagPop { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* particle canvas */
+  #particles { position:fixed; inset:0; pointer-events:none; z-index:50; }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- Start Overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="overlay-emoji">🌟</div>
+  <h2>Pukul Bintang!</h2>
+  <p>Klik bintang ⭐ secepat mungkin. Hindari bom 💣. Kumpulkan 🪙 koin untuk beli upgrade di Toko!</p>
+  <button class="btn btn-start" onclick="startGame()">MULAI MAIN ▶</button>
+  <button class="btn btn-shop" onclick="openShopDirect()">🛒 BUKA TOKO</button>
+</div>
+
+<!-- Game Over Overlay -->
+<div class="overlay hidden" id="endOverlay">
+  <div class="overlay-emoji" id="endEmoji">🎉</div>
+  <h2 id="endTitle">Waktu Habis!</h2>
+  <div class="final-score" id="finalScore">0</div>
+  <div class="earned-coins" id="earnedCoins">+0 🪙</div>
+  <p id="endMsg">Terus latihan untuk skor lebih tinggi!</p>
+  <button class="btn btn-start" onclick="startGame()">MAIN LAGI 🔄</button>
+  <button class="btn btn-shop" onclick="goShopFromEnd()">🛒 KE TOKO</button>
+</div>
+
+<h1>Pukul Bintang!</h1>
+<p class="subtitle">KLIK CEPAT • HINDARI BOM • BELI UPGRADE</p>
+
+<!-- COIN BANNER (always visible) -->
+<div class="coin-banner" id="coinBanner">
+  <span class="coin-label">🪙 KOIN KAMU</span>
+  <span class="coin-total" id="total-coins">0</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" id="tab-game" onclick="switchTab('game')">🎮 MAIN</div>
+  <div class="tab" id="tab-shop" onclick="switchTab('shop')">🛒 TOKO</div>
+</div>
+
+<!-- ══ GAME PAGE ══ -->
+<div class="page visible" id="page-game">
+  <div class="hud">
+    <div class="hud-card">
+      <span class="hud-label">Skor</span>
+      <span class="hud-value" id="score-val">0</span>
+    </div>
+    <div class="hud-card">
+      <span class="hud-label">Waktu</span>
+      <span class="hud-value" id="timer-val">30</span>
+    </div>
+    <div class="hud-card">
+      <span class="hud-label">Rekor</span>
+      <span class="hud-value" id="highscore-val">0</span>
+    </div>
+  </div>
+
+  <div class="powerup-bar" id="powerupBar"></div>
+  <div class="combo-label" id="comboLabel">&nbsp;</div>
+  <div class="combo-bar"><div class="combo-fill" id="comboFill"></div></div>
+  <div class="level-badge" id="levelBadge">LEVEL 1</div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- ══ SHOP PAGE ══ -->
+<div class="page" id="page-shop">
+  <div class="shop-title">🛒 Toko Upgrade</div>
+  <div class="shop-subtitle">Gunakan koin untuk membeli item dan upgrade permainan kamu!</div>
+
+  <div class="shop-section-label">⚡ POWER-UP (Aktif 1 Ronde)</div>
+  <div class="shop-grid" id="shopGrid"></div>
+
+  <div class="shop-section-label" style="margin-top:18px">🏅 UPGRADE PERMANEN</div>
+  <div class="shop-grid" id="permGrid"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let totalCoins = parseInt(localStorage.getItem('coins') || '0');
+let score = 0, highscore = 0, timeLeft = 30;
+let activeCell = -1, activeType = 'empty';
+let spawnTimer, timerInterval, autoExpireTimer;
+let combo = 0, maxCombo = 0;
+let running = false;
+
+// Active one-round powerups
+let activePowerups = {};
+
+// Permanent upgrades (persistent)
+let perms = JSON.parse(localStorage.getItem('perms') || '{}');
+
+// ══════════════════════════════════════════
+//  SHOP DATA
+// ══════════════════════════════════════════
+const POWERUPS = [
+  { id:'slow',   icon:'🐢', name:'Slowdown',    desc:'Bintang muncul 40% lebih lama selama 1 ronde',   price:8  },
+  { id:'x2',     icon:'✖️2', name:'Double Poin', desc:'Setiap bintang bernilai 2× selama 1 ronde',       price:12 },
+  { id:'shield', icon:'🛡️', name:'Perisai',      desc:'Satu kali kena bom tidak ngurangi poin',          price:10 },
+  { id:'magnet', icon:'🧲', name:'Magnet',       desc:'Auto-klik bintang setiap 5 detik sekali',         price:15 },
+];
+
+const PERMANENTS = [
+  { id:'extratime', icon:'⏱️', name:'+10 Detik',  desc:'Tambah 10 detik waktu main permanen',  price:25, maxLevel:3, effect:'time'   },
+  { id:'bonuschance',icon:'💎',name:'Lucky Gem',  desc:'Berlian muncul 2× lebih sering',        price:20, maxLevel:1, effect:'gem'    },
+  { id:'startcombo', icon:'🔥',name:'Hot Start',  desc:'Mulai dengan combo ×3',                 price:30, maxLevel:1, effect:'combo'  },
+  { id:'coinmult',   icon:'🪙',name:'Koin ×1.5',  desc:'Koin yang diterima 1.5× lebih banyak', price:35, maxLevel:1, effect:'coins'  },
+];
+
+// ══════════════════════════════════════════
+//  COIN HELPERS
+// ══════════════════════════════════════════
+function saveCoins() { localStorage.setItem('coins', totalCoins); }
+function savePerms()  { localStorage.setItem('perms', JSON.stringify(perms)); }
+
+function addCoins(n) {
+  totalCoins += n;
+  saveCoins();
+  updateCoinDisplay();
+}
+
+function updateCoinDisplay() {
+  document.getElementById('total-coins').textContent = totalCoins;
+}
+
+// ══════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('page-' + tab).classList.add('visible');
+  if (tab === 'shop') renderShop();
+}
+
+function openShopDirect() {
+  document.getElementById('startOverlay').classList.add('hidden');
+  switchTab('shop');
+}
+function goShopFromEnd() {
+  document.getElementById('endOverlay').classList.add('hidden');
+  switchTab('shop');
+}
+
+// ══════════════════════════════════════════
+//  SHOP RENDER
+// ══════════════════════════════════════════
+function renderShop() {
+  // Powerups
+  const sg = document.getElementById('shopGrid');
+  sg.innerHTML = '';
+  POWERUPS.forEach(item => {
+    const canAfford = totalCoins >= item.price;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (activePowerups[item.id] ? ' owned' : '');
+    div.innerHTML = `
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-desc">${item.desc}</div>
+      <div class="item-price ${canAfford ? '' : 'cant-afford'}">🪙 ${item.price}</div>
+      <button class="item-btn" ${activePowerups[item.id] ? 'disabled' : ''} onclick="buyPowerup('${item.id}')">
+        ${activePowerups[item.id] ? '✅ Aktif' : 'Beli'}
+      </button>
+      ${activePowerups[item.id] ? '<div class="owned-badge">AKTIF</div>' : ''}
+    `;
+    sg.appendChild(div);
+  });
+
+  // Permanents
+  const pg = document.getElementById('permGrid');
+  pg.innerHTML = '';
+  PERMANENTS.forEach(item => {
+    const level = perms[item.id] || 0;
+    const maxed = level >= item.maxLevel;
+    const canAfford = totalCoins >= item.price;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (maxed ? ' owned' : '');
+    div.innerHTML = `
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-name">${item.name}${item.maxLevel > 1 ? ` <span style="color:var(--purple);font-size:0.75rem">[${level}/${item.maxLevel}]</span>` : ''}</div>
+      <div class="item-desc">${item.desc}</div>
+      <div class="item-price ${canAfford || maxed ? '' : 'cant-afford'}">${maxed ? '—' : '🪙 ' + item.price}</div>
+      <button class="item-btn" ${maxed || !canAfford ? 'disabled' : ''} onclick="buyPerm('${item.id}')">
+        ${maxed ? '✅ Maxed' : canAfford ? 'Beli' : 'Kurang 🪙'}
+      </button>
+      ${maxed ? '<div class="owned-badge">MAX</div>' : ''}
+    `;
+    pg.appendChild(div);
+  });
+}
+
+function buyPowerup(id) {
+  const item = POWERUPS.find(p => p.id === id);
+  if (!item || totalCoins < item.price || activePowerups[id]) return;
+  totalCoins -= item.price;
+  saveCoins();
+  activePowerups[id] = true;
+  updateCoinDisplay();
+  renderShop();
+  showToast(`${item.icon} ${item.name} aktif untuk ronde berikutnya!`);
+}
+
+function buyPerm(id) {
+  const item = PERMANENTS.find(p => p.id === id);
+  if (!item) return;
+  const level = perms[id] || 0;
+  if (level >= item.maxLevel || totalCoins < item.price) return;
+  totalCoins -= item.price;
+  perms[id] = level + 1;
+  saveCoins();
+  savePerms();
+  updateCoinDisplay();
+  renderShop();
+  showToast(`${item.icon} ${item.name} berhasil dibeli!`);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+    background:rgba(30,20,60,0.95);border:1px solid rgba(255,215,0,0.3);
+    color:#fff;padding:10px 20px;border-radius:50px;font-family:'Fredoka One',cursive;
+    font-size:0.9rem;z-index:999;pointer-events:none;
+    animation:floatUp 2s ease forwards;white-space:nowrap;`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+
+// ══════════════════════════════════════════
+//  GAME HELPERS
+// ══════════════════════════════════════════
+const ICONS = { star:'⭐', bomb:'💣', bonus:'💎', empty:'' };
+const GRID_SIZE = 16;
+
+const grid = document.getElementById('grid');
+const cells = [];
+for (let i = 0; i < GRID_SIZE; i++) {
+  const c = document.createElement('div');
+  c.className = 'cell';
+  c.addEventListener('click', () => handleClick(i));
+  c.addEventListener('touchstart', e => { e.preventDefault(); handleClick(i); }, { passive: false });
+  grid.appendChild(c);
+  cells.push(c);
+}
+
+function getLevel() {
+  if (score < 10) return 1;
+  if (score < 25) return 2;
+  if (score < 50) return 3;
+  if (score < 80) return 4;
+  return 5;
+}
+function getSpawnDelay() {
+  const base = Math.max(400, 900 - (getLevel()-1)*120);
+  return activePowerups.slow ? base * 1.4 : base;
+}
+function getBombChance()  { return Math.min(0.3, 0.1 + (getLevel()-1)*0.05); }
+function getBonusChance() { return perms.bonuschance ? 0.2 : 0.1; }
+
+function updateHUD() {
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('timer-val').textContent = timeLeft;
+  document.getElementById('highscore-val').
